@@ -35,3 +35,9 @@ variable "lambda_package_dir" {
   type        = string
   default     = "../../build/pdf_processor"
 }
+
+variable "enable_cloudfront" {
+  description = "Create the CloudFront distribution. New AWS accounts must be verified by AWS Support before CloudFront can be used."
+  type        = bool
+  default     = false
+}

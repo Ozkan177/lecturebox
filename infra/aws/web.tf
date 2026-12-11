@@ -3,7 +3,7 @@ data "aws_caller_identity" "current" {}
 locals {
   account_id  = data.aws_caller_identity.current.account_id
   web_bucket  = "lecturebox-web-${local.account_id}"
-  cloudfront  = "https://${aws_cloudfront_distribution.web.domain_name}"
+  cloudfront  = var.enable_cloudfront ? "https://${aws_cloudfront_distribution.web[0].domain_name}" : ""
   caching_opt = "658327ea-f89d-4fab-a63d-7e88639e58f6" # AWS managed cache policy "CachingOptimized"
   sec_headers = "67f7725c-6f97-4210-82d7-5512b31e9d03" # AWS managed response headers policy "SecurityHeadersPolicy"
 }
@@ -40,6 +40,8 @@ resource "aws_cloudfront_origin_access_control" "web" {
 }
 
 resource "aws_cloudfront_distribution" "web" {
+  count = var.enable_cloudfront ? 1 : 0
+
   enabled             = true
   comment             = "LectureBox web app"
   default_root_object = "index.html"
@@ -89,6 +91,8 @@ resource "aws_cloudfront_distribution" "web" {
 }
 
 resource "aws_s3_bucket_policy" "web" {
+  count = var.enable_cloudfront ? 1 : 0
+
   bucket = aws_s3_bucket.web.id
   policy = jsonencode({
     Version = "2012-10-17"
@@ -98,7 +102,7 @@ resource "aws_s3_bucket_policy" "web" {
       Principal = { Service = "cloudfront.amazonaws.com" }
       Action    = "s3:GetObject"
       Resource  = "${aws_s3_bucket.web.arn}/*"
-      Condition = { StringEquals = { "AWS:SourceArn" = aws_cloudfront_distribution.web.arn } }
+      Condition = { StringEquals = { "AWS:SourceArn" = aws_cloudfront_distribution.web[0].arn } }
     }]
   })
   depends_on = [aws_s3_bucket_public_access_block.web]

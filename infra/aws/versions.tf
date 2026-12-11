@@ -14,7 +14,7 @@ terraform {
 
   # Bucket created by infra/bootstrap/aws. The account ID is not a secret.
   backend "s3" {
-    bucket       = "lecturebox-tfstate-ACCOUNT_ID"
+    bucket       = "lecturebox-tfstate-906860090817"
     key          = "aws/terraform.tfstate"
     region       = "eu-north-1"
     use_lockfile = true

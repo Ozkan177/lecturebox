@@ -1,11 +1,11 @@
 output "cloudfront_domain" {
   description = "Goes into infra/gcp (CORS) and infra/entra (redirect URI)."
-  value       = aws_cloudfront_distribution.web.domain_name
+  value       = var.enable_cloudfront ? aws_cloudfront_distribution.web[0].domain_name : ""
 }
 
 output "cloudfront_distribution_id" {
   description = "GitHub variable CLOUDFRONT_DISTRIBUTION_ID."
-  value       = aws_cloudfront_distribution.web.id
+  value       = var.enable_cloudfront ? aws_cloudfront_distribution.web[0].id : ""
 }
 
 output "web_bucket" {
