@@ -1,0 +1,2 @@
+# Packaged with the function. boto3 is provided by the Lambda runtime.
+pypdf==7.3.1

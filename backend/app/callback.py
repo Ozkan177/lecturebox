@@ -16,8 +16,9 @@ class SignatureError(Exception):
 
 
 def get_callback_key() -> str:
-    # Injected by Cloud Run from Secret Manager (lecturebox-callback-key). Strip in case a newline was stored.
-    return os.environ.get("CALLBACK_KEY", "").strip()
+    # Injected by Cloud Run from Secret Manager (lecturebox-callback-key). Strip whitespace and a UTF-8
+    # byte-order mark, which Windows PowerShell adds when the value is piped into gcloud.
+    return os.environ.get("CALLBACK_KEY", "").strip().lstrip("\ufeff")
 
 
 def sign(key: str, timestamp: str, body: bytes) -> str:
