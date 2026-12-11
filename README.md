@@ -4,7 +4,7 @@ A small multi-cloud web app for sharing lecture notes (cloud computing term proj
 
 | | |
 |---|---|
-| Web app | https://lecturebox-339712.web.app (Firebase Hosting); CloudFront once the AWS account is verified (see [Status](#status)) |
+| Web app | https://d2wujhuadylfw4.cloudfront.net (CloudFront); the same build also runs on https://lecturebox-339712.web.app (Firebase Hosting, see [Status](#status)) |
 | API | https://lecturebox-api-3x3iuffulq-uc.a.run.app/health |
 | Demo video | see [section 9](#9-demo-video) |
 
@@ -28,7 +28,7 @@ Mermaid source and the numbered request flow: [docs/architecture.md](docs/archit
 
 | Requirement | Cloud | Service | Why this choice |
 |---|---|---|---|
-| Web interface | AWS / Google Cloud | S3 (private) + CloudFront with Origin Access Control, and Firebase Hosting; Vite + React + `@azure/msal-browser` | Static files only, so no server is needed. CloudFront was the plan; the new AWS account must be verified before it may create distributions, so the same build is also deployed to Firebase Hosting (HTTPS on `*.web.app`, free tier) |
+| Web interface | AWS | S3 (private) + CloudFront with Origin Access Control; Vite + React + `@azure/msal-browser` | Static files only, so no server is needed; HTTPS on the default CloudFront domain; the bucket is never public. A copy is also deployed to Firebase Hosting (see [Status](#status)) |
 | Backend API | Google Cloud | Cloud Run `lecturebox-api`, Python 3.12, FastAPI | Container that scales to zero (min 0 instances), so it costs nothing while idle; free tier |
 | Database | Google Cloud | Firestore Native, `(default)` database, `notes` collection | Serverless document store with a free tier, fits small note objects, same project as the API |
 | Serverless function | AWS | Lambda `lecturebox-pdf-processor` (Python 3.12, arm64), triggered by S3 `ObjectCreated` on `uploads/*.pdf` | Runs on an event, not on an HTTP call; always-free monthly allowance |
@@ -280,12 +280,12 @@ Both identities can only be used from this repository's `main` branch and pull r
 
 ## Status
 
-CloudFront is behind the Terraform variable `enable_cloudfront` in [infra/aws/variables.tf](infra/aws/variables.tf).
-The new AWS account was blocked with *"Your account must be verified before you can add new CloudFront resources"*,
-and a support case was opened on 11 Dec 2026. Until then the front end is served by Firebase Hosting on Google Cloud
-(https://lecturebox-339712.web.app). The AWS side still hosts the object storage, the event-driven Lambda and a secret,
-so both clouds keep real components and both communication paths are unchanged. When the account is verified, setting
-`enable_cloudfront = true` creates the distribution and `aws.yml` deploys the same build there.
+The new AWS account could not create CloudFront distributions at first (*"Your account must be verified before you
+can add new CloudFront resources"*). While the AWS support case was open, I added Firebase Hosting on the Google Cloud
+project as a second home for the same build, so the app was reachable over HTTPS in any case. AWS verified the account
+on 11 Dec 2026, and CloudFront now serves the app (`enable_cloudfront = true` in
+[infra/aws/variables.tf](infra/aws/variables.tf)). Firebase Hosting stays as a second copy; both origins are allowed in
+the API CORS, the uploads bucket CORS and the Entra redirect URIs.
 
 ## Repository layout
 

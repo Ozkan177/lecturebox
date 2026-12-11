@@ -41,7 +41,8 @@ Bulutlar arası: GCP → AWS keyless (Google ID token → `AssumeRoleWithWebIden
 | Cloud Run URL | `https://lecturebox-api-3x3iuffulq-uc.a.run.app` |
 | Cloud Run SA unique ID | `116813882991281375326` (`lecturebox-api@lecturebox-339712.iam.gserviceaccount.com`) |
 | GCP WIF provider | `projects/543606911765/locations/global/workloadIdentityPools/github/providers/github` |
-| CloudFront domain | AWS Support hesap onayı bekleniyor (`enable_cloudfront = false`) |
+| CloudFront | `https://d2wujhuadylfw4.cloudfront.net` (distribution `E2PGU0QN9Z943D`) |
+| Firebase Hosting (yedek kopya) | `https://lecturebox-339712.web.app` |
 | GA4 measurement ID | `G-NTXNJ6ZD90` |
 
 API sözleşmesi ve callback formatı eski projeyle aynı (`backend/app/main.py`, `backend/app/callback.py`).

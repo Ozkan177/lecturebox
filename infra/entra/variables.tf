@@ -7,7 +7,7 @@ variable "tenant_id" {
 variable "cloudfront_domain" {
   description = "CloudFront domain without scheme (output of infra/aws)."
   type        = string
-  default     = ""
+  default     = "d2wujhuadylfw4.cloudfront.net"
 }
 
 variable "firebase_domain" {
