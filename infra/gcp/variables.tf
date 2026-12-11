@@ -26,7 +26,7 @@ variable "state_readers" {
 variable "aws_account_id" {
   description = "AWS account ID (output of infra/aws)."
   type        = string
-  default     = ""
+  default     = "906860090817"
 }
 
 variable "aws_region" {
