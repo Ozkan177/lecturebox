@@ -28,5 +28,6 @@ variable "ci_project_roles" {
     "roles/iam.serviceAccountUser",
     "roles/resourcemanager.projectIamAdmin",
     "roles/serviceusage.serviceUsageConsumer",
+    "roles/firebasehosting.admin",
   ]
 }

@@ -41,3 +41,9 @@ variable "enable_cloudfront" {
   type        = bool
   default     = false
 }
+
+variable "firebase_origin" {
+  description = "Firebase Hosting origin of the front end (output of the Firebase setup in infra/bootstrap/gcp)."
+  type        = string
+  default     = "https://lecturebox-339712.web.app"
+}

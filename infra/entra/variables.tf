@@ -9,3 +9,9 @@ variable "cloudfront_domain" {
   type        = string
   default     = ""
 }
+
+variable "firebase_domain" {
+  description = "Firebase Hosting default domain of this project (front end served from Google Cloud)."
+  type        = string
+  default     = "lecturebox-339712.web.app"
+}

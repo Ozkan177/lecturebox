@@ -13,6 +13,8 @@ locals {
     "firestore.googleapis.com",
     "artifactregistry.googleapis.com",
     "secretmanager.googleapis.com",
+    "firebase.googleapis.com",
+    "firebasehosting.googleapis.com",
   ]
 }
 
@@ -108,4 +110,15 @@ resource "google_storage_bucket_iam_member" "ci_tfstate" {
   bucket = google_storage_bucket.tfstate.name
   role   = "roles/storage.admin"
   member = "serviceAccount:${google_service_account.ci.email}"
+}
+
+# ---------------------------------------------------------------------------
+# Firebase on the same project, for Firebase Hosting (web front end fallback
+# while the new AWS account cannot create CloudFront distributions yet).
+# ---------------------------------------------------------------------------
+resource "google_firebase_project" "this" {
+  provider = google-beta
+  project  = var.project_id
+
+  depends_on = [google_project_service.this]
 }
