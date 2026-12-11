@@ -45,7 +45,7 @@ def callback_key(now=None):
     now = time.time() if now is None else now
     if _key_cache["value"] is None or now - _key_cache["loaded_at"] > KEY_TTL_SECONDS:
         secret = _client("secretsmanager").get_secret_value(SecretId=os.environ["CALLBACK_SECRET_ID"])
-        _key_cache["value"] = secret["SecretString"].strip()
+        _key_cache["value"] = secret["SecretString"].strip().lstrip("\ufeff")  # tolerate a BOM
         _key_cache["loaded_at"] = now
     return _key_cache["value"]
 

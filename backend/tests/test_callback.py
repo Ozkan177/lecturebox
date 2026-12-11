@@ -124,3 +124,10 @@ def test_callback_needs_no_bearer_token(client, callback_env, pending_note):
     # HMAC is the only auth on this endpoint; no Authorization header is sent above.
     r = post_signed(client, {"noteId": pending_note, "status": "ready"})
     assert r.status_code == 200
+
+
+def test_key_from_env_ignores_bom_and_newline(monkeypatch):
+    from app.callback import get_callback_key
+
+    monkeypatch.setenv("CALLBACK_KEY", "\ufeffabc123\r\n")
+    assert get_callback_key() == "abc123"
