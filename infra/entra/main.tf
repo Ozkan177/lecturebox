@@ -3,6 +3,7 @@ locals {
   redirect_uris = compact([
     "http://localhost:5173/",
     var.cloudfront_domain == "" ? "" : "https://${var.cloudfront_domain}/",
+    var.firebase_domain == "" ? "" : "https://${var.firebase_domain}/",
   ])
 }
 

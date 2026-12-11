@@ -4,7 +4,7 @@ A small multi-cloud web app for sharing lecture notes (cloud computing term proj
 
 | | |
 |---|---|
-| Web app | https://`<cloudfront-domain>` (see [Status](#status)); locally `http://localhost:5173` |
+| Web app | https://lecturebox-339712.web.app (Firebase Hosting); CloudFront once the AWS account is verified (see [Status](#status)) |
 | API | https://lecturebox-api-3x3iuffulq-uc.a.run.app/health |
 | Demo video | see [section 9](#9-demo-video) |
 
@@ -28,7 +28,7 @@ Mermaid source and the numbered request flow: [docs/architecture.md](docs/archit
 
 | Requirement | Cloud | Service | Why this choice |
 |---|---|---|---|
-| Web interface | AWS | S3 (private) + CloudFront with Origin Access Control; Vite + React + `@azure/msal-browser` | Static files only, so no server is needed; HTTPS on the default CloudFront domain; the bucket is never public |
+| Web interface | AWS / Google Cloud | S3 (private) + CloudFront with Origin Access Control, and Firebase Hosting; Vite + React + `@azure/msal-browser` | Static files only, so no server is needed. CloudFront was the plan; the new AWS account must be verified before it may create distributions, so the same build is also deployed to Firebase Hosting (HTTPS on `*.web.app`, free tier) |
 | Backend API | Google Cloud | Cloud Run `lecturebox-api`, Python 3.12, FastAPI | Container that scales to zero (min 0 instances), so it costs nothing while idle; free tier |
 | Database | Google Cloud | Firestore Native, `(default)` database, `notes` collection | Serverless document store with a free tier, fits small note objects, same project as the API |
 | Serverless function | AWS | Lambda `lecturebox-pdf-processor` (Python 3.12, arm64), triggered by S3 `ObjectCreated` on `uploads/*.pdf` | Runs on an event, not on an HTTP call; always-free monthly allowance |
@@ -168,6 +168,7 @@ All are **variables**, not secrets. The repository has no GitHub secrets.
 |---|---|---|
 | [checks.yml](.github/workflows/checks.yml) | every pull request | gitleaks over the full history, backend `pytest`, Lambda `pytest`, front-end `npm ci && npm run build`, `terraform fmt -check` on all stacks |
 | [gcp.yml](.github/workflows/gcp.yml) | PRs and `main` touching `infra/gcp/**` or `backend/**` | PR: OIDC → Workload Identity Federation, `terraform plan`, plan posted as a PR comment. `main`: `terraform apply`, Docker build, push to Artifact Registry, `gcloud run deploy`, `/health` smoke test |
+| [firebase.yml](.github/workflows/firebase.yml) | `main` touching `frontend/**` or `firebase.json` | Build the front end with the repository variables, OIDC → Workload Identity Federation, `firebase deploy --only hosting`, smoke test |
 | [aws.yml](.github/workflows/aws.yml) | PRs and `main` touching `infra/aws/**`, `functions/**`, `frontend/**`; also after `gcp` succeeds on `main` | PR: package the Lambda, OIDC → IAM role, `terraform plan`, plan posted as a PR comment. `main`: `terraform apply`, front-end build with the repository variables, S3 upload (hashed assets cached for a year, `index.html` with `no-cache`), CloudFront invalidation, smoke test |
 
 `main` is protected by a ruleset: changes only through pull requests, the five checks must pass, no force pushes, no
@@ -188,6 +189,7 @@ deletion, no bypass.
 | GA4 property `LectureBox` and its web stream | Google Analytics web UI | There is no official Terraform provider for GA4 |
 | GitHub repository, `main` ruleset, repository variables | `gh` CLI | GitHub itself is not managed by Terraform in this project |
 | AWS support case for CloudFront | AWS console | New AWS accounts must be verified before CloudFront can be used (see [Status](#status)) |
+| Firebase on the Google Cloud project | `google_firebase_project` in `infra/bootstrap/gcp` (Terraform); the default Hosting site `lecturebox-339712` is created by Firebase itself | Firebase creates the default site when it is added to a project, so Terraform does not manage the site resource; the site's content is deployed by `firebase.yml` |
 
 ## 7. Cost
 
@@ -255,7 +257,7 @@ repository, in Terraform code or state, in GitHub, or in any issue or pull reque
 - Without a token the API answers `401`.
 - `/internal/processed` accepts only HMAC-signed requests with a fresh timestamp.
 - Cloud Run allows unauthenticated invocation on purpose, because both checks happen in the application.
-- CORS allows only the web origin and `http://localhost:5173`.
+- CORS allows only the web origins (Firebase Hosting, CloudFront) and `http://localhost:5173`.
 - The Entra app is single-tenant.
 
 **Storage.**
@@ -280,8 +282,10 @@ Both identities can only be used from this repository's `main` branch and pull r
 
 CloudFront is behind the Terraform variable `enable_cloudfront` in [infra/aws/variables.tf](infra/aws/variables.tf).
 The new AWS account was blocked with *"Your account must be verified before you can add new CloudFront resources"*,
-and a support case was opened on 11 Dec 2026. Everything else is deployed and was tested end to end from the local dev
-server: sign-in, upload to S3, Lambda, signed callback, note `ready`, download and the GA4 `upload_note` event.
+and a support case was opened on 11 Dec 2026. Until then the front end is served by Firebase Hosting on Google Cloud
+(https://lecturebox-339712.web.app). The AWS side still hosts the object storage, the event-driven Lambda and a secret,
+so both clouds keep real components and both communication paths are unchanged. When the account is verified, setting
+`enable_cloudfront = true` creates the distribution and `aws.yml` deploys the same build there.
 
 ## Repository layout
 
@@ -292,7 +296,7 @@ server: sign-in, upload to S3, Lambda, signed callback, note `ready`, download a
 | [functions/pdf_processor/](functions/pdf_processor) | Lambda, packaging script and tests |
 | [infra/bootstrap/gcp](infra/bootstrap/gcp), [infra/bootstrap/aws](infra/bootstrap/aws) | State buckets and GitHub OIDC trust |
 | [infra/gcp](infra/gcp), [infra/aws](infra/aws), [infra/entra](infra/entra) | Application stacks |
-| [.github/workflows/](.github/workflows) | `checks`, `gcp`, `aws` |
+| [.github/workflows/](.github/workflows) | `checks`, `gcp`, `aws`, `firebase` |
 | [docs/](docs) | Architecture diagram and cost screenshots |
 
 ## Run locally

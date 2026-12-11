@@ -35,7 +35,7 @@ resource "aws_s3_bucket_cors_configuration" "uploads" {
   bucket = aws_s3_bucket.uploads.id
   cors_rule {
     allowed_methods = ["POST", "GET"]
-    allowed_origins = compact([local.cloudfront, var.dev_origin])
+    allowed_origins = compact([local.cloudfront, var.dev_origin, var.firebase_origin])
     allowed_headers = ["*"]
     expose_headers  = ["ETag"]
     max_age_seconds = 3000
