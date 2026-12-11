@@ -1,0 +1,7 @@
+fastapi==0.165.1
+uvicorn==0.55.0
+pyjwt[crypto]==2.15.1
+google-cloud-firestore==2.34.1
+boto3==1.44.19
+# fastapi 0.165.1 telemetry breaks with opentelemetry-api 1.46.0 (get_logger signature change)
+opentelemetry-api==1.45.3

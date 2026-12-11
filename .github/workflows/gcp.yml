@@ -1,0 +1,134 @@
+name: gcp
+
+# PR: terraform plan for infra/gcp, posted as a PR comment.
+# main: terraform apply, build + push the API image, deploy to Cloud Run, smoke test /health.
+# Auth: GitHub OIDC -> Workload Identity Federation -> lecturebox-github-ci (no JSON keys).
+on:
+  pull_request:
+    paths:
+      - "infra/gcp/**"
+      - "backend/**"
+      - ".github/workflows/gcp.yml"
+  push:
+    branches: [main]
+    paths:
+      - "infra/gcp/**"
+      - "backend/**"
+      - ".github/workflows/gcp.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+concurrency:
+  group: gcp-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'main' }}
+  cancel-in-progress: false # never cancel a running terraform apply
+
+env:
+  TF_IN_AUTOMATION: "true"
+  REGION: ${{ vars.GCP_REGION }}
+  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/lecturebox/api
+
+jobs:
+  plan:
+    name: Terraform plan (infra/gcp)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/gcp
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_CI_SERVICE_ACCOUNT }}
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+
+      - name: terraform init
+        run: terraform init -input=false
+
+      - name: terraform plan
+        id: plan
+        run: |
+          set -o pipefail
+          terraform plan -input=false -no-color -lock-timeout=120s 2>&1 | tee plan.txt
+
+      - name: Comment plan on PR
+        if: always() && steps.plan.outcome != 'skipped'
+        uses: actions/github-script@v9
+        env:
+          PLAN_OUTCOME: ${{ steps.plan.outcome }}
+        with:
+          script: |
+            const fs = require("fs");
+            const marker = "<!-- lecturebox-gcp-plan -->";
+            let plan = fs.existsSync("infra/gcp/plan.txt") ? fs.readFileSync("infra/gcp/plan.txt", "utf8") : "(no output)";
+            const summary = (plan.match(/^(Plan:.*|No changes\..*)$/m) || ["see log"])[0];
+            if (plan.length > 60000) plan = "...(truncated)...\n" + plan.slice(-60000);
+            const body = [
+              marker,
+              `### infra/gcp plan: ${process.env.PLAN_OUTCOME === "success" ? "✅" : "❌"} ${summary}`,
+              "<details><summary>Show plan</summary>",
+              "",
+              "```",
+              plan,
+              "```",
+              "</details>",
+              "",
+              `_Commit ${context.sha.slice(0, 7)}, run [#${context.runNumber}](${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId})_`,
+            ].join("\n");
+            const { data: comments } = await github.rest.issues.listComments({ ...context.repo, issue_number: context.issue.number });
+            const old = comments.find((c) => c.body && c.body.includes(marker));
+            if (old) await github.rest.issues.updateComment({ ...context.repo, comment_id: old.id, body });
+            else await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+
+  deploy:
+    name: Apply + deploy (main)
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_CI_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+
+      - name: terraform apply
+        working-directory: infra/gcp
+        run: |
+          terraform init -input=false
+          terraform apply -input=false -auto-approve -lock-timeout=120s
+
+      - name: Build and push image
+        run: |
+          gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+          TAG="${IMAGE}:${GITHUB_SHA::7}"
+          docker build -t "$TAG" backend
+          docker push "$TAG"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+
+      - name: Deploy to Cloud Run
+        run: gcloud run deploy lecturebox-api --image "$TAG" --region "$REGION" --quiet
+
+      - name: Smoke test /health
+        run: |
+          URL=$(gcloud run services describe lecturebox-api --region "$REGION" --format='value(status.url)')
+          for i in $(seq 1 10); do
+            if curl -fsS "$URL/health" | grep -q '"ok"'; then echo "healthy: $URL"; exit 0; fi
+            sleep 6
+          done
+          echo "::error::/health did not return ok"; exit 1
