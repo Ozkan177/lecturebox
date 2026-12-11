@@ -1,0 +1,11 @@
+# Copy to backend.tf after the first (local-state) apply, replace <account-id>, then run:
+#   terraform init -migrate-state
+terraform {
+  backend "s3" {
+    bucket       = "lecturebox-tfstate-<account-id>"
+    key          = "bootstrap/aws/terraform.tfstate"
+    region       = "eu-north-1"
+    use_lockfile = true
+    encrypt      = true
+  }
+}
