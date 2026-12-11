@@ -140,6 +140,7 @@ jobs:
           terraform apply -input=false -auto-approve -lock-timeout=120s
 
       - name: Build front end
+        if: vars.CLOUDFRONT_DISTRIBUTION_ID != ''  # set once CloudFront exists (see infra/aws enable_cloudfront)
         working-directory: frontend
         env:
           VITE_API_URL: ${{ vars.API_URL }}
@@ -151,6 +152,7 @@ jobs:
           npm run build
 
       - name: Upload to S3
+        if: vars.CLOUDFRONT_DISTRIBUTION_ID != ''  # set once CloudFront exists (see infra/aws enable_cloudfront)
         env:
           WEB_BUCKET: ${{ vars.WEB_BUCKET }}
         run: |
@@ -160,11 +162,13 @@ jobs:
           aws s3 cp frontend/dist/index.html "s3://$WEB_BUCKET/index.html" --cache-control "no-cache"
 
       - name: Invalidate CloudFront
+        if: vars.CLOUDFRONT_DISTRIBUTION_ID != ''  # set once CloudFront exists (see infra/aws enable_cloudfront)
         run: |
           aws cloudfront create-invalidation --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" \
             --paths "/index.html" "/" --query Invalidation.Id --output text
 
       - name: Smoke test
+        if: vars.CLOUDFRONT_DISTRIBUTION_ID != ''  # set once CloudFront exists (see infra/aws enable_cloudfront)
         working-directory: infra/aws
         run: |
           DOMAIN=$(terraform output -raw cloudfront_domain)
