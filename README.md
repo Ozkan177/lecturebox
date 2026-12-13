@@ -208,7 +208,7 @@ Everything scales to zero or is static, so the idle cost is close to nothing.
 
 **Actual cost** (billing data arrives about a day late):
 
-| AWS (Billing → Bills / Cost Explorer) | Google Cloud (Billing → Reports, project `lecturebox-339712`) |
+| AWS (Billing → Cost Explorer, by service) | Google Cloud (Billing → Reports, project `lecturebox-339712`) |
 |---|---|
 | ![AWS cost](docs/cost-aws.png) | ![GCP cost](docs/cost-gcp.png) |
 
