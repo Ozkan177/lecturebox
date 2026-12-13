@@ -6,7 +6,7 @@ A small multi-cloud web app for sharing lecture notes (cloud computing term proj
 |---|---|
 | Web app | https://d2wujhuadylfw4.cloudfront.net (CloudFront); the same build also runs on https://lecturebox-339712.web.app (Firebase Hosting, see [Status](#status)) |
 | API | https://lecturebox-api-3x3iuffulq-uc.a.run.app/health |
-| Demo video | see [section 9](#9-demo-video) |
+| Demo video | https://youtu.be/vDITU1kz9ko (details in [section 9](#9-demo-video)) |
 
 ## 1. Idea
 
@@ -212,7 +212,8 @@ Everything scales to zero or is static, so the idle cost is close to nothing.
 |---|---|
 | ![AWS cost](docs/cost-aws.png) | ![GCP cost](docs/cost-gcp.png) |
 
-All resources are removed with `terraform destroy` after the demo recording (bootstrap stacks and state buckets stay).
+The environment stays up until grading so the links above keep working. After that all resources are removed with
+`terraform destroy` (bootstrap stacks and state buckets stay).
 
 ## 8. Contribution
 
@@ -226,14 +227,14 @@ the front end, the Lambda, the AWS Terraform and the AWS workflow from scratch.
 
 ## 9. Demo video
 
-**Link:** _added after recording_
+**Link:** https://youtu.be/vDITU1kz9ko (unlisted, 9:32)
 
 | Time | Content |
 |---|---|
-| 0:00–1:00 | Idea and architecture diagram |
-| 1:00–5:00 | Running app: Entra sign-in, notes list from Firestore, API refusing a request without a token, PDF upload that triggers the Lambda, the *ready* card, download, `upload_note` in GA4 Realtime |
-| 5:00–9:00 | Terraform for both clouds, one pipeline run (plan comment on a pull request, deploy after merge), secrets in Google Secret Manager and AWS Secrets Manager (names only) |
-| 9:00–10:00 | Costs and what I would improve |
+| 0:00–1:12 | Idea and architecture diagram |
+| 1:12–5:00 | Running app: Entra sign-in, API refusing a request without a token, PDF upload that triggers the Lambda, Lambda log in CloudWatch, signed callback in the Cloud Run log, the note in Firestore, the *ready* card, download, `upload_note` in GA4 Realtime |
+| 5:00–8:30 | Terraform for both clouds, one pipeline run (plan comment on a pull request, deploy after merge), secrets in Google Secret Manager and AWS Secrets Manager (names only) |
+| 8:30–9:32 | Costs and what I would improve |
 
 ## 10. Security
 
